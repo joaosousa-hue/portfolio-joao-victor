@@ -317,6 +317,23 @@ h3{font-size:clamp(17px,1.5vw,20px)}
  .nichebar{flex-wrap:nowrap;overflow-x:auto;padding:4px 14px 8px;margin-left:-14px;margin-right:-14px;scroll-padding:0 14px}
  .nichebar .nb{scroll-snap-align:start}
 }
+
+/* carrossel automático em loop */
+.loop{overflow:hidden;position:relative;margin:0 calc(-1*max(4vw,16px));padding:4px 0;mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track2{display:flex;gap:14px;width:max-content;animation:slide var(--dur,40s) linear infinite}
+.loop.rev .track2{animation-direction:reverse}
+.loop:hover .track2,.loop.hold .track2{animation-play-state:paused}
+.track2 .card{flex:0 0 auto;width:auto;height:340px;margin:0;break-inside:auto}
+.track2 .card img{height:100%;width:auto}
+@keyframes slide{to{transform:translateX(calc(-50% - 7px))}}
+.group{margin-top:22px}
+.ghead:after{content:none!important}
+@media(max-width:700px){
+ .loop{margin:0 -14px}
+ .track2{gap:8px}.track2 .card{height:210px}
+ @keyframes slide{to{transform:translateX(calc(-50% - 4px))}}
+}
+@media(prefers-reduced-motion:reduce){.loop{overflow-x:auto}.track2{animation:none!important}}
 </style>
 </head>
 <body>
@@ -482,13 +499,18 @@ let view=[];
 function draw(){
   const ks=cur==='all'?order:[cur];view=[];
   groups.innerHTML=ks.map(k=>{
-    const L=by(k),lim=innerWidth<=700?L.length:((cur==='all'&&!open[k])?10:L.length),cl=[...new Set(L.map(x=>x.c))];
-    const cards=L.slice(0,lim).map(x=>{const i=view.push(x)-1;return '<button class="card" data-i="'+i+'" aria-label="Ampliar '+esc(x.c)+'"><img loading="lazy" src="'+x.f+'" width="'+x.w+'" height="'+x.h+'" alt="'+esc(x.t+' para '+x.c)+'"><span class="cap"><b>'+esc(x.c)+'</b><span>'+x.t+'</span></span></button>'}).join('');
-    return '<div class="group"><div class="g ghead"><div><h3>'+N[k][0]+'</h3><p>'+N[k][1]+' · '+esc(cl.join(', '))+'</p></div><span class="ct fire">'+String(L.length).padStart(2,'0')+'</span></div><div class="masonry">'+cards+'</div>'+(L.length>lim?'<div class="more"><button class="btn glassy" data-more="'+k+'">Ver todos os '+L.length+' de '+N[k][0].toLowerCase()+'</button></div>':'')+'</div>'}).join('');
+    const L=by(k),cl=[...new Set(L.map(x=>x.c))],gi=ks.indexOf(k);
+    const card=(x,i,dup)=>'<button class="card" data-i="'+i+'"'+(dup?' aria-hidden="true" tabindex="-1"':' aria-label="Ampliar '+esc(x.c)+'"')+'><img src="'+x.f+'" width="'+x.w+'" height="'+x.h+'" alt="'+(dup?'':esc(x.t+' para '+x.c))+'" loading="'+(gi<2?'eager':'lazy')+'"><span class="cap"><b>'+esc(x.c)+'</b><span>'+x.t+'</span></span></button>';
+    const idx=L.map(x=>view.push(x)-1);
+    const set=L.map((x,j)=>card(x,idx[j],false)).join(''),dupset=L.map((x,j)=>card(x,idx[j],true)).join('');
+    const dur=Math.max(24,L.length*5.5);
+    return '<div class="group"><div class="g ghead"><div><h3>'+N[k][0]+'</h3><p>'+N[k][1]+' · '+esc(cl.join(', '))+'</p></div><span class="ct fire">'+String(L.length).padStart(2,'0')+'</span></div><div class="loop'+(gi%2?' rev':'')+'"><div class="track2" style="--dur:'+dur+'s">'+set+dupset+'</div></div></div>'}).join('');
 }
 nbar.addEventListener('click',e=>{const b=e.target.closest('.nb');if(!b)return;cur=b.dataset.k;bar();draw();document.getElementById('projetos').scrollIntoView({behavior:'smooth'})});
 groups.addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){open[m.dataset.more]=1;draw();return}const c=e.target.closest('.card');if(c)openLB(view,+c.dataset.i)});
 bar();draw();
+groups.addEventListener('touchstart',e=>{const l=e.target.closest('.loop');if(l)l.classList.add('hold')},{passive:true});
+groups.addEventListener('touchend',e=>{const l=e.target.closest('.loop');if(l)setTimeout(()=>l.classList.remove('hold'),1500)},{passive:true});
 
 const LP=[['lp-suafibra.jpg','Sua Fibra · Algar','Internet fibra · captação por CEP',1000,2584],['lp-messa-1.jpg','Construtora Messa','Alto padrão residencial',1000,4946],['lp-messa-2.jpg','Construtora Messa','Obras empresariais · formulário em etapas',1000,3967],['lp-goepik.jpg','GoEPIK','Plataforma de compras com IA',1000,3616]];
 const lpg=document.getElementById('lpgrid');
